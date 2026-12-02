@@ -12,9 +12,9 @@ if "run.html?s=" in html:
 
 CSS_ANCHOR = ".qbtn i{font-style:normal;font-size:1.4rem;margin-inline-start:auto}"
 CSS_ADD = (CSS_ANCHOR + "\n"
-           ".qbtn.run{margin-top:8px;background:linear-gradient(135deg,#0f3b34,#17705f 60%,#1f8f78);position:relative;overflow:hidden}\n"
-           ".qbtn.run::after{content:\"جديد\";position:absolute;top:8px;inset-inline-end:44px;background:#f0c45a;color:#3d2a00;"
-           "font-size:.68rem;font-weight:700;padding:1px 8px;border-radius:99px}\n"
+           ".qbtn.run{margin-top:8px;background:linear-gradient(135deg,#0f3b34,#17705f);color:#fff;position:relative;overflow:hidden}\n"
+           ".qbtn.run::after{content:\"جديد\";position:absolute;top:0;inset-inline-start:0;background:#f0c45a;color:#3d2a00;"
+           "font-size:.68rem;font-weight:700;padding:1px 9px 2px;border-end-end-radius:10px}\n"
            ".qbtn.run .cap{font-size:1.5rem;flex:none}")
 JS_ANCHOR = 'const i=document.createElement("i"); i.textContent="←"; a.append(t,i); box.append(a); }'
 JS_ADD = (JS_ANCHOR + "\n"
