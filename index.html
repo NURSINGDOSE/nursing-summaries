@@ -98,6 +98,9 @@ section h2 small{font-family:var(--body);font-weight:400;font-size:.85rem;color:
 .qbtn b{display:block;font-family:var(--display);font-size:1rem}
 .qbtn span{display:block;font-size:.82rem;opacity:.9}
 .qbtn i{font-style:normal;font-size:1.4rem;margin-inline-start:auto}
+.qbtn.run{margin-top:8px;background:linear-gradient(135deg,#0f3b34,#17705f 60%,#1f8f78);position:relative;overflow:hidden}
+.qbtn.run::after{content:"جديد";position:absolute;top:8px;inset-inline-end:44px;background:#f0c45a;color:#3d2a00;font-size:.68rem;font-weight:700;padding:1px 8px;border-radius:99px}
+.qbtn.run .cap{font-size:1.5rem;flex:none}
 .qfiles{display:grid;gap:6px;margin-top:10px}
 .qf{display:flex;align-items:center;gap:10px;width:100%;text-align:start;font:inherit;color:inherit;background:transparent;border:1px solid var(--line);border-radius:10px;padding:9px 11px;cursor:pointer}
 .qf:hover{border-color:var(--accent)}
@@ -169,6 +172,12 @@ function qbBlock(s){
   if(Q.quiz){ const a=document.createElement("a"); a.className="qbtn"; a.href=Q.quiz;
     const t=document.createElement("div"); const b=document.createElement("b"); b.textContent="حل الأسئلة تفاعلي"; const sp=document.createElement("span"); sp.textContent=`كويز لكل محاضرة وامتحان شامل، ${ar(Q.count)} سؤال بالشرح`; t.append(b,sp);
     const i=document.createElement("i"); i.textContent="←"; a.append(t,i); box.append(a); }
+  if(Q.quiz){ const v=(Q.quiz.match(/[?&]v=(\d+)/)||[])[1]; const g=document.createElement("a"); g.className="qbtn run";
+    g.href="run.html?s="+encodeURIComponent(s.slug)+(v?"&v="+v:"");
+    const c=document.createElement("span"); c.className="cap"; c.textContent="🏃"; c.setAttribute("aria-hidden","true");
+    const t2=document.createElement("div"); const b2=document.createElement("b"); b2.textContent="Dose Rush: اجري وجاوب";
+    const s2=document.createElement("span"); s2.textContent="لعبة: ادخل من باب الإجابة الصح، والغلطة بتوديك لصفحتها في الملخص"; t2.append(b2,s2);
+    const i2=document.createElement("i"); i2.textContent="←"; g.append(c,t2,i2); box.append(g); }
   const fl=document.createElement("div"); fl.className="qfiles";
   Q.files.forEach(it=>{ const r=document.createElement("button"); r.type="button"; r.className="qf"+(it.big?" big":"");
     const ic=document.createElement("span"); ic.className="ic"; ic.textContent=it.big?"📚":it.n?ar(it.n):"✍️"; if(it.n) ic.className="ic num";
