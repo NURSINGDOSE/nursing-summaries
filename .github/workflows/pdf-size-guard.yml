@@ -1,0 +1,28 @@
+# Warns on every push when a PDF is heavy enough to open slowly on phones in Egypt.
+# Measured Dec 2026: GitHub Pages ~50 KB/s, Cloudflare ~500 KB/s from Egyptian networks.
+# Over 3 MB  -> warning (slow on mobile data)
+# Over 20 MB -> fails (Cloudflare Pages refuses files over 25 MB, so the fast copy would break)
+name: PDF size guard
+on:
+  push:
+    paths: ["files/**", "qbank/**"]
+  workflow_dispatch:
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check PDF sizes
+        run: |
+          fail=0
+          while IFS= read -r -d '' f; do
+            size=$(stat -c %s "$f")
+            mb=$(awk "BEGIN{printf \"%.1f\", $size/1048576}")
+            if [ "$size" -gt 20971520 ]; then
+              echo "::error file=$f::$f is ${mb} MB. Cloudflare Pages refuses files over 25 MB. Compress it or split it."
+              fail=1
+            elif [ "$size" -gt 3145728 ]; then
+              echo "::warning file=$f::$f is ${mb} MB. It will open slowly on mobile data. Try re-exporting it lighter (fewer shadows/gradients) or compressing it."
+            fi
+          done < <(find files qbank -name '*.pdf' -print0 2>/dev/null)
+          exit $fail
