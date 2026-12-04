@@ -178,7 +178,7 @@ h1{font-family:var(--display);font-weight:700;font-size:clamp(1.6rem,5vw,2rem);l
 .arow.good .abar i{background:var(--ok)}.arow.good .tag{color:var(--ok)}
 .arow.mid .abar i{background:var(--mark)}.arow.mid .tag{color:var(--muted)}
 .arow.bad .abar i{background:var(--no)}.arow.bad .tag{color:var(--no);font-weight:600}
-</style></head><body>
+</style><script src="mirror.js"></script></head><body>
 <div class="wrap" id="app"><p class="loading">بيحمّل الأسئلة…</p></div>
 <script>
 let DATA = window.QUIZ_DATA || null;
@@ -430,7 +430,8 @@ async function boot(){
     const p=new URLSearchParams(location.search); const s=p.get("s")||"";
     if(!/^[a-z0-9-]+$/.test(s)){ $app.innerHTML='<p class="loading">مفيش مادة بالاسم ده. <a href="./">ارجع للملخصات</a></p>'; return; }
     const v="?v="+(p.get("v")||"2");
-    for(const base of ["",CDN]){ try{ const r=await fetch(base+"quizzes/"+s+".json"+v); if(r.ok){ DATA=await r.json(); break; } }catch(e){} }
+    /* speed-v2 */ const MIRROR=/^https:\/\/[^\s"'<>]+\/$/.test(window.SITE_MIRROR||"")?window.SITE_MIRROR:""; const FAST=f=>MIRROR?MIRROR+f:f;
+    for(const base of [...new Set([MIRROR,"",CDN])]){ try{ const r=await fetch(base+"quizzes/"+s+".json"+v); if(r.ok){ DATA=await r.json(); break; } }catch(e){} }
     if(!DATA){ $app.innerHTML='<p class="loading">مقدرناش نحمّل الأسئلة، جرّب تاني بعد شوية. <a href="./">ارجع للملخصات</a></p>'; return; }
   }
   document.title="بنك أسئلة "+DATA.name+" | NURSING DOSE";

@@ -1,0 +1,13 @@
+# Cloudflare Pages only (GitHub Pages ignores this file).
+# Lets nursingdose.github.io load files from the Cloudflare copy.
+/*
+  Access-Control-Allow-Origin: *
+
+/files/*
+  Cache-Control: public, max-age=3600
+
+/qbank/*
+  Cache-Control: public, max-age=3600
+
+/thumbs/*
+  Cache-Control: public, max-age=86400
