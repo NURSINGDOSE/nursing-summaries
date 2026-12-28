@@ -155,6 +155,14 @@ h1{font-family:var(--display);font-weight:700;font-size:clamp(1.6rem,5vw,2rem);l
 .nb.cur{outline:2px solid var(--accent);outline-offset:1px}
 .navwrap .legend{margin-top:8px}
 .ctrl{display:flex;gap:10px;margin-top:24px}
+.copyq{display:inline-block;background:none;border:1px solid var(--line);border-radius:var(--r);padding:5px 12px;margin:-8px 0 16px;font-family:var(--display);font-size:.84rem;font-weight:600;color:var(--accent);cursor:pointer}
+.copyq.done{color:var(--ok);border-color:var(--ok)}
+.pair2{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.pair2 .num{width:130px}
+.pair2 .btn{width:auto;margin:0;padding:9px 16px;font-size:.92rem}
+.codebox{margin-top:12px;padding:12px 14px;background:var(--tint);border-radius:var(--r)}
+.codebox .cd{font-family:var(--en);font-size:1.5rem;font-weight:700;letter-spacing:3px;color:var(--accent);direction:ltr;display:inline-block;margin:0 6px}
+.codebox p{margin:0 0 8px;font-size:.92rem;line-height:1.7}
 .cb{flex:1;border:1px solid var(--line);background:var(--sheet);border-radius:var(--r);padding:13px 10px;font-family:var(--display);font-weight:600;cursor:pointer}
 .cb:disabled{opacity:.4;cursor:default}
 .cb.main{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);flex:1.6}
@@ -190,6 +198,10 @@ const K = k => (DATA.slug||"x")+"-"+k;
 const store = { get(k){ try{ return JSON.parse(localStorage.getItem("nd-q-"+K(k))); }catch(e){ return null; } }, set(k,v){ try{ localStorage.setItem("nd-q-"+K(k), JSON.stringify(v)); }catch(e){} } };
 const el = (tag, attrs={}, ...kids) => { const e=document.createElement(tag); for(const [k,v] of Object.entries(attrs)){ if(k==="class") e.className=v; else if(k.startsWith("on")) e.addEventListener(k.slice(2),v); else if(v!==false&&v!=null) e.setAttribute(k,v===true?"":v); } for(const c of kids.flat()){ if(c==null||c===false) continue; e.append(c.nodeType?c:document.createTextNode(c)); } return e; };
 const shuffle = a => { a=a.slice(); for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; };
+const seedRand = str => { let h=1779033703^str.length; for(let i=0;i<str.length;i++){ h=Math.imul(h^str.charCodeAt(i),3432918353); h=h<<13|h>>>19; } let a=(h^h>>>16)>>>0; return ()=>{ a|=0; a=a+0x6D2B79F5|0; let t=Math.imul(a^a>>>15,1|a); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; }; };
+const seededShuffle = (a,str) => { const r=seedRand(str); a=a.slice(); for(let i=a.length-1;i>0;i--){ const j=Math.floor(r()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; };
+const copyText = async t => { try{ await navigator.clipboard.writeText(t); return true; }catch(e){ try{ const ta=el("textarea",{style:"position:fixed;opacity:0;top:0"}); ta.value=t; document.body.append(ta); ta.select(); const ok=document.execCommand("copy"); ta.remove(); return ok; }catch(e2){ return false; } } };
+const flash = (b,txt) => { const old=b.textContent; b.textContent=txt; b.classList.add("done"); setTimeout(()=>{ b.textContent=old; b.classList.remove("done"); },1600); };
 const optText = (q,k) => (q.opts.find(o=>o[0]===k)||[k,""])[1];
 const ansText = q => q.complete ? q.ans_text : q.ans.map(k=>k+") "+optText(q,k)).join("   ");
 const icon = ok => { const s=document.createElementNS("http://www.w3.org/2000/svg","svg"); s.setAttribute("viewBox","0 0 20 20"); s.setAttribute("class","ic"); s.setAttribute("aria-hidden","true");
@@ -242,7 +254,8 @@ function cfgFor(lecs){
 function intro(cfg,preset){
   $app.textContent=""; document.onkeydown=null;
   const past=cfg.pool.filter(q=>q.kind==="past"), ncl=cfg.pool.filter(q=>q.kind==="nclex");
-  let filter="all", order=cfg.multi?"shuffle":"order";
+  let filter=preset&&["all","past","nclex"].includes(preset.f)?preset.f:"all", order=cfg.multi?"shuffle":"order";
+  let code=preset&&/^\d{4}$/.test(preset.c||"")?preset.c:"";
   $app.append(topBar(el("span",{class:"where"},DATA.name),el("button",{type:"button",onclick:home},"رجوع للمحاضرات")));
   const box=el("div",{class:"intro"});
   box.append(el("h1",{},cfg.title),el("p",{class:"lead"},(DATA.kl?`${cfg.sub}. فيها ${ar(past.length)} سؤال ${DATA.kl.pastLong} و${ar(ncl.length)} ${DATA.kl.nclexLong}.`:`${cfg.sub}. فيها ${ar(past.length)} سؤال من الامتحانات و${ar(ncl.length)} على طريقة NCLEX.`)));
@@ -262,14 +275,38 @@ function intro(cfg,preset){
     num.max=String(n); num.placeholder=`من ١ لـ ${ar(n)}`; num.value=String(total());
     [10,20,30,50].filter(x=>x<n).forEach(x=>g3.append(opt(`${ar(x)}`,size===x,()=>{size=x;draw();})));
     g3.append(opt("الكل",!size||size>=n,()=>{size=0;draw();},n));
-    drawStart();
+    drawStart(); drawFriend();
   }
   num.oninput=()=>{ const n=pick().length; let v=parseInt(num.value,10); if(isNaN(v)||v<1){ start.disabled=true; return; } if(v>n) v=n; size=v>=n?0:v;
     [...g3.children].forEach(b=>b.setAttribute("aria-pressed","false")); drawStart(); };
   num.onblur=()=>{ num.value=String(total()); };
-  start.onclick=()=>{ let qs=pick(); if(order==="shuffle") qs=shuffle(qs); const t=total(); if(t<qs.length) qs=qs.slice(0,t); begin(cfg,qs); };
+  const lecKey=cfg.key==="final"?"final":[...new Set(cfg.pool.map(q=>q.lec))].sort((x,y)=>x-y).join(",");
+  const seedKey=()=>code+"|"+(DATA.slug||"")+"|"+lecKey+"|"+filter;
+  start.onclick=()=>{ let qs=pick(); if(code) qs=seededShuffle(qs,seedKey()); else if(order==="shuffle") qs=shuffle(qs); const t=total(); if(t<qs.length) qs=qs.slice(0,t); begin(cfg,qs); };
+  const friend=el("div",{class:"field"});
+  function shareLink(){ const p=new URLSearchParams(location.search); const u=new URL(location.pathname,location.origin);
+    u.searchParams.set("s",p.get("s")||DATA.slug||""); if(p.get("v")) u.searchParams.set("v",p.get("v"));
+    u.searchParams.set("l",lecKey);
+    u.searchParams.set("n",String(total())); u.searchParams.set("f",filter); u.searchParams.set("c",code); return u.toString(); }
+  function drawFriend(){
+    friend.textContent="";
+    if(!cfg.multi) return;
+    const inp=el("input",{type:"text",class:"num",inputmode:"numeric",maxlength:"4",placeholder:"كود صاحبك","aria-label":"كود صاحبك"});
+    inp.oninput=()=>{ inp.value=inp.value.replace(/[^0-9٠-٩]/g,"").replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d)).slice(0,4); if(inp.value.length===4){ code=inp.value; order="shuffle"; draw(); } };
+    const mk=el("button",{class:"btn line",type:"button",onclick:()=>{ code=String(1000+Math.floor(Math.random()*9000)); order="shuffle"; draw(); }},"اعمل كود جديد");
+    friend.append(el("h2",{},"تحلّ مع صاحبك؟"));
+    if(!code){
+      friend.append(el("p",{class:"tip"},"اعمل كود وابعته لصاحبك، أو اكتب الكود اللي هو بعتهولك. اللي معاهم نفس الكود هيطلعلهم نفس الأسئلة بنفس الترتيب."),el("div",{class:"pair2"},mk,inp));
+    } else {
+      const cp=el("button",{class:"btn line",type:"button"},"انسخ اللينك لصاحبك");
+      cp.onclick=async()=>{ if(await copyText(shareLink())) flash(cp,"اتنسخ ✓"); };
+      friend.append(el("div",{class:"codebox"},el("p",{},"الكود",el("span",{class:"cd"},code),"ابعته لصاحبك يكتبه عنده، أو ابعتله اللينك."),
+        el("p",{},"لازم تختاروا انتو الاتنين نفس نوع الأسئلة ونفس العدد. اللينك بيظبطهم لوحده."),
+        el("div",{class:"pair2"},cp,el("button",{class:"btn line",type:"button",onclick:()=>{ code=""; draw(); }},"إلغاء الكود"))));
+    }
+  }
   box.append(el("div",{class:"field"},el("h2",{},"نوع الأسئلة"),g1),el("div",{class:"field"},el("h2",{},"الترتيب"),g2),
-    el("div",{class:"field"},el("h2",{},el("label",{for:"qcount"},"عدد الأسئلة (اكتب أي رقم أو اختار)")),el("div",{class:"numrow"},num,g3)),start);
+    el("div",{class:"field"},el("h2",{},el("label",{for:"qcount"},"عدد الأسئلة (اكتب أي رقم أو اختار)")),el("div",{class:"numrow"},num,g3)),friend,start);
   $app.append(box); draw(); window.scrollTo({top:0});
 }
 
@@ -314,7 +351,9 @@ function renderQ(){
   from.append(bits.join("، "));
   if(q.sug) from.append("، إجابة مقترحة");
   if(q.hot){ from.append(el("br")); from.append(el("span",{class:"hot"},q.rep>1?`اتكرر ${ar(q.rep)} ${q.rep<=10?"مرات":"مرة"} في الامتحانات`:"سؤال متكرر في الامتحانات")); }
-  $app.append(from, el("p",{class:"q"},el("span",{class:"id"},q.id),q.q));
+  const cq=el("button",{class:"copyq",type:"button"},"نسخ السؤال");
+  cq.onclick=async()=>{ const t=q.q+(q.opts&&q.opts.length&&!q.complete?"\n\n"+q.opts.map(([k,t])=>k+") "+t).join("\n"):"")+"\n\nNursing Dose"; if(await copyText(t)) flash(cq,"اتنسخ ✓"); };
+  $app.append(from, el("p",{class:"q"},el("span",{class:"id"},q.id),q.q), cq);
   if(q.img){ const im=el("img",{class:"fig",src:IMGS[q.img]||(CDN+q.img),alt:"الصورة اللي في السؤال"}); im.onerror=()=>{ im.onerror=null; im.src=q.img; }; $app.append(im); }
   const why=el("div");
   const ctrl=el("div",{class:"ctrl"});
@@ -437,8 +476,9 @@ async function boot(){
   document.title="بنك أسئلة "+DATA.name+" | NURSING DOSE";
   home();
   const p=new URLSearchParams(location.search); const dl=p.get("l"); const n=parseInt(p.get("n"),10)||0;
-  if(dl==="final") intro(cfgFor(null),{n});
-  else if(dl){ const ls=dl.split(/[,+ ]/).map(x=>parseInt(x,10)).filter(x=>DATA.qs.some(q=>q.lec===x)); if(ls.length) intro(cfgFor(ls),{n}); }
+  const pre={n,f:p.get("f")||"",c:p.get("c")||""};
+  if(dl==="final") intro(cfgFor(null),pre);
+  else if(dl){ const ls=dl.split(/[,+ ]/).map(x=>parseInt(x,10)).filter(x=>DATA.qs.some(q=>q.lec===x)); if(ls.length) intro(cfgFor(ls),pre); }
 }
 boot();
 </script></body></html>
